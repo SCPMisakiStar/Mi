@@ -7,11 +7,13 @@
 namespace bt3 {
 namespace {
 bool valid_relative_path(const std::string& path) {
-    if (path.empty() || path.front() == '/' || path.front() == '\\\\') return false;
-    if (path.find(':') != std::string::npos || path.find('\\0') != std::string::npos) return false;
+    constexpr char separator = static_cast<char>(92);
+    if (path.empty() || path.front() == '/' || path.front() == separator) return false;
+    if (path.find(':') != std::string::npos || path.find(char{0}) != std::string::npos) return false;
+    const std::string separators = std::string("/") + separator;
     std::size_t start = 0;
     while (start <= path.size()) {
-        const auto end = path.find_first_of("/\\\\", start);
+        const auto end = path.find_first_of(separators, start);
         const auto part = path.substr(start, end == std::string::npos ? end : end - start);
         if (part == ".." || part.empty()) return false;
         if (end == std::string::npos) break;
@@ -33,10 +35,8 @@ NodeId SceneGraph::create_node(std::string name, std::optional<NodeId> parent) {
 }
 
 bool SceneGraph::set_local_position(NodeId id, Vec3 position) {
-    if (!finite(position)) return false;
-    auto* node = const_cast<SceneNode*>(find(id));
-    if (node == nullptr) return false;
-    node->local_position = position;
+    if (!finite(position) || id == 0 || static_cast<std::size_t>(id) > nodes_.size()) return false;
+    nodes_[static_cast<std::size_t>(id - 1)].local_position = position;
     return true;
 }
 
